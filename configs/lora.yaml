@@ -1,0 +1,118 @@
+# LoRA fine-tuning for Cohere Transcribe 2.0.
+# Paths are resolved from the directory where the command is run.
+method: lora
+
+model:
+  name: CohereLabs/cohere-transcribe-2.0
+  # For a quicker/lower-memory experiment, use CohereLabs/cohere-transcribe-2.0-nano.
+  # Immutable upstream commit for supply-chain safety and reproducibility.
+  revision: 48365bd792a8542f8a833ee468c261106a9dc80d
+  dtype: auto # auto, float32, float16, bfloat16
+  attn_implementation: sdpa # eager, sdpa, flash_attention_2, or null
+  cache_dir: null
+
+# Audio paths inside JSONL are relative to each JSONL file, not this YAML file.
+data:
+  train_file: data/train.jsonl
+  eval_file: null # Example: data/validation.jsonl
+  audio_key: audio
+  text_key: text
+  language_key: language
+  transcript_mode_key: transcript_mode
+  default_language: en # ar/de/el/en/es/fr/it/ja/ko/nl/pl/pt/vi/zh, or null for auto detection
+  default_transcript_mode: verbatim # verbatim or clean
+  min_audio_seconds: 0.1
+  # Official training constraint with the default feature extractor: <= 30 seconds.
+  max_audio_seconds: 30.0
+  max_train_samples: null # Set a small integer for a pipeline smoke run.
+  max_eval_samples: null
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  # Explicit suffixes match both the Conformer encoder and Transformer decoder.
+  # You may instead use "all-linear" or a PEFT-compatible regex string.
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+  bias: none # none, all, lora_only
+  use_rslora: false
+  use_dora: false
+  # Keep pretrained BatchNorm running stats fixed; PEFT adapters do not save them.
+  freeze_batch_norm: true
+  init_lora_weights: true # true, false (debug only), or gaussian
+  modules_to_save: null # Optional list of fully trained modules; use with care.
+  rank_pattern: {} # Example: {q_proj: 32}
+  alpha_pattern: {} # Example: {q_proj: 64}
+
+# Weights & Biases is opt-in. Install with `make setup-wandb` first.
+# Never put WANDB_API_KEY in this file; use `wandb login` or the environment.
+wandb:
+  enabled: false
+  project: cohere-transcribe-finetune
+  entity: null # Optional W&B user/team; null uses your W&B default.
+  name: null # Optional run name; falls back to training.run_name.
+  group: null
+  tags: [] # Example: [lora, en, zh]
+  notes: null
+  mode: online # online or offline (offline does not require login).
+  watch: "false" # false, gradients, parameters, all
+  log_model: "false" # false, checkpoint, end; model uploads are off by default.
+
+training:
+  output_dir: outputs/lora
+  num_train_epochs: 3.0
+  max_steps: -1 # A positive value overrides num_train_epochs.
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 0.0001
+  lr_scheduler_type: cosine
+  # Transformers 5.x: integers are steps; floats in [0, 1) are a total-step ratio.
+  warmup_steps: 0.03
+  optim: adamw_torch
+  weight_decay: 0.0
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 0.00000001
+  max_grad_norm: 1.0
+  bf16: true # For GPUs without BF16, set false and enable fp16 instead.
+  fp16: false
+  tf32: null
+  activation_checkpointing: true
+  activation_checkpointing_kwargs:
+    use_reentrant: false
+  logging_strategy: steps
+  logging_steps: 10
+  logging_first_step: true
+  report_to: "none" # Other integrations; wandb is controlled by wandb.enabled above.
+  run_name: null
+  # Set eval_file above before changing eval_strategy or load_best_model_at_end.
+  eval_strategy: "no" # "no", steps, epoch
+  eval_steps: null # Example: 50
+  eval_accumulation_steps: null
+  save_strategy: steps
+  save_steps: 100
+  save_total_limit: 3
+  save_only_model: false # Keep false to support complete checkpoint resume.
+  load_best_model_at_end: false
+  metric_for_best_model: loss
+  greater_is_better: false
+  seed: 42
+  data_seed: null
+  full_determinism: false
+  use_cpu: false
+  dataloader_num_workers: 0 # Start with 0; processor pickling varies by platform.
+  dataloader_pin_memory: true
+  dataloader_persistent_workers: false
+  remove_unused_columns: false # Required for the custom speech collator.
+  ddp_find_unused_parameters: null
+  push_to_hub: false
+  hub_model_id: null # Required when push_to_hub is true.
+  hub_private_repo: null

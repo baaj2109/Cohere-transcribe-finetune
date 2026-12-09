@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cohere-transcribe-finetune"
+version = "0.1.0"
+description = "YAML-driven LoRA and QLoRA fine-tuning for Cohere Transcribe 2.0"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Cohere Transcribe Fine-tune Contributors" }]
+dependencies = [
+  "accelerate>=1.16.0,<2.0.0",
+  "numpy>=1.26.0,<3.0.0",
+  "peft>=0.22.0,<1.0.0",
+  "PyYAML>=6.0.2,<7.0.0",
+  "soundfile>=0.13.1,<1.0.0",
+  "torch>=2.6.0",
+  "transformers[audio]>=5.27.0,<6.0.0",
+]
+
+[project.optional-dependencies]
+qlora = ["bitsandbytes>=0.50.0,<1.0.0"]
+wandb = ["wandb>=0.31.0,<1.0.0"]
+dev = [
+  "pytest>=8.4.0,<10.0.0",
+  "pytest-cov>=6.2.0,<8.0.0",
+  "ruff>=0.14.0,<1.0.0",
+]
+
+[project.scripts]
+cohere-transcribe-finetune = "cohere_transcribe_finetune.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 110
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
+
+[tool.bandit]
+# Pytest assertions are intentional; production code remains fully scanned.
+exclude_dirs = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["cohere_transcribe_finetune"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+]

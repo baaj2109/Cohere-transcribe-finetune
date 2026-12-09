@@ -1,0 +1,2 @@
+{"audio":"audio/en_001.wav","text":"Hello, this is an English training example.","language":"en","transcript_mode":"verbatim"}
+{"audio":"audio/zh_001.wav","text":"這是一個中文訓練範例。","language":"zh","transcript_mode":"verbatim"}

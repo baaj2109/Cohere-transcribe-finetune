@@ -1,0 +1,111 @@
+# 4-bit QLoRA fine-tuning for Cohere Transcribe 2.0.
+# Install the QLoRA extra first: make setup-qlora
+method: qlora
+
+model:
+  name: CohereLabs/cohere-transcribe-2.0
+  revision: 48365bd792a8542f8a833ee468c261106a9dc80d
+  # Keep model.dtype aligned with quantization.compute_dtype.
+  dtype: bfloat16
+  attn_implementation: sdpa
+  cache_dir: null
+
+data:
+  train_file: data/train.jsonl
+  eval_file: null
+  audio_key: audio
+  text_key: text
+  language_key: language
+  transcript_mode_key: transcript_mode
+  default_language: en
+  default_transcript_mode: verbatim
+  min_audio_seconds: 0.1
+  max_audio_seconds: 30.0
+  max_train_samples: null
+  max_eval_samples: null
+
+lora:
+  r: 32
+  lora_alpha: 64
+  lora_dropout: 0.05
+  # Official PEFT QLoRA-style recommendation: adapt all linear layers.
+  # Replace with the explicit list from configs/lora.yaml for a smaller adapter.
+  target_modules: all-linear
+  bias: none
+  use_rslora: false
+  use_dora: false
+  freeze_batch_norm: true
+  init_lora_weights: true
+  modules_to_save: null
+  rank_pattern: {}
+  alpha_pattern: {}
+
+quantization:
+  quant_type: nf4 # nf4 (recommended for QLoRA) or fp4
+  use_double_quant: true
+  compute_dtype: bfloat16 # float32, float16, bfloat16
+  quant_storage: uint8 # uint8, float16, bfloat16, float32
+
+# Optional W&B tracking. Use `make setup-all` for QLoRA + W&B.
+wandb:
+  enabled: false
+  project: cohere-transcribe-finetune
+  entity: null
+  name: null
+  group: null
+  tags: []
+  notes: null
+  mode: online
+  watch: "false"
+  log_model: "false"
+
+training:
+  output_dir: outputs/qlora
+  num_train_epochs: 3.0
+  max_steps: -1
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 0.0001
+  lr_scheduler_type: cosine
+  warmup_steps: 0.03
+  optim: paged_adamw_8bit
+  weight_decay: 0.0
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 0.00000001
+  max_grad_norm: 1.0
+  bf16: true
+  fp16: false
+  tf32: null
+  activation_checkpointing: true
+  activation_checkpointing_kwargs:
+    use_reentrant: false
+  logging_strategy: steps
+  logging_steps: 10
+  logging_first_step: true
+  report_to: "none" # Other integrations; wandb is controlled by wandb.enabled above.
+  run_name: null
+  eval_strategy: "no"
+  eval_steps: null
+  eval_accumulation_steps: null
+  save_strategy: steps
+  save_steps: 100
+  save_total_limit: 3
+  save_only_model: false
+  load_best_model_at_end: false
+  metric_for_best_model: loss
+  greater_is_better: false
+  seed: 42
+  data_seed: null
+  full_determinism: false
+  use_cpu: false
+  dataloader_num_workers: 0
+  dataloader_pin_memory: true
+  dataloader_persistent_workers: false
+  remove_unused_columns: false
+  # all-linear also adapts an alignment projector unused by the transcript loss.
+  ddp_find_unused_parameters: true
+  push_to_hub: false
+  hub_model_id: null
+  hub_private_repo: null

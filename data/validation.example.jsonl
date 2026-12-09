@@ -1,0 +1,2 @@
+{"audio":"audio/en_validation.wav","text":"This is an English validation example.","language":"en","transcript_mode":"verbatim"}
+{"audio":"audio/zh_validation.wav","text":"這是一個中文驗證範例。","language":"zh","transcript_mode":"verbatim"}
